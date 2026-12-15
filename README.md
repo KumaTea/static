@@ -1,5 +1,9 @@
 # s.kmtea.eu
 
+## 2026-12
+
+* https://s.kmtea.eu/chatgpt/roommate/
+
 ## 2026-10
 
 * https://s.kmtea.eu/claude/20261005-duyaoss.html

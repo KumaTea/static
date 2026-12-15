@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title></title>
+<script>
+// ===== 可编辑区域 1 · 页面文案（标题中的 \n 表示换行） =====
+const ui = {
+  "brand": "Kuma 室友相容度测试",
+  "count": "{n} 道单选题",
+  "heading": "Kuma 室友\n相容度测试",
+  "description": "测一测和我住一起会不会打起来",
+  "start": "开始测试　→",
+  "prev": "上一题",
+  "next": "下一题　→",
+  "again": "再测一次",
+  "max": " / 100",
+  "answered": "已答 ",
+  "submit": "提交并查看结果",
+  "result": "生活习惯相容度",
+  "art": "夕阳照进双人宿舍，一只猫趴在窗前"
+};
+
+// ===== 2 · 等级（最低分、表情、名称、评语，按最低分降序） =====
+const levels = [
+ [81,'🤩','理想室友','简直是另一个 Kuma'],
+ [61,'😗','平均室友','至少不会打起来'],
+ [41,'😡','胡闹室友','感觉会从朋友变仇人'],
+ [0,'😁','？！宿敌！？','666住进来等着决斗吧']
+ ];
+
+// ===== 3 · 题库（题间空一行，方括号内为分值） =====
+const source = `
+01. 你对开窗的态度是？
+[5] A. 即使是在夏天开空调或冬天时，也要保持窗户持续开启
+[4] B. 喜欢大部分时间开窗
+[5] C. 没有特别的喜好，只会在明显影响到自己时才会打开或关闭
+[1] D. 喜欢大部分时间关窗
+[0] E. 基本上时刻保持窗户关闭
+
+02. 你对宿舍开灯的态度是？
+[5] A. 只要有人在宿舍，就倾向于打开主灯
+[4] B. 喜欢光线明亮的环境，大部分时间会开灯
+[3] C. 根据自然光线和实际需求决定是否开灯
+[1] D. 喜欢较暗的环境，一般不会打开大灯
+[0] E. 基本保持大灯关闭，看到就会关掉
+
+03. 你在宿舍的饮食习惯是？
+[0] A. 经常在宿舍煮面、煎炸或煮火锅等
+[2] B. 偶尔在宿舍烹饪简单清淡的饭菜
+[4] C. 只会泡面、冲麦片或热牛奶
+[4] D. 只会在宿舍吃外卖、熟食或零食
+[5] E. 从不在宿舍吃东西
+
+04. 不包括睡觉，在宿舍更喜欢在哪里休息或娱乐？
+[0] A. 几乎所有时间都在床下，例如坐在桌前
+[1] B. 大部分时间在床下，偶尔上床打游戏、追剧等
+[3] C. 在床上和床下的时间差不多
+[5] D. 大部分时间在床上娱乐
+[4] E. 除了吃饭、洗漱等必要活动，基本都待在床上
+
+05. 你对与室友同时在宿舍内活动的感受是？
+[0] A. 喜欢有人陪伴，室友在时会更加自在
+[1] B. 比较喜欢与室友共处，但独处也没有问题
+[3] C. 室友是否在场基本不影响我的活动
+[4] D. 更喜欢独处，室友在场时偶尔会感到不自在
+[5] E. 会主动错开，例如听到室友在床下活动时，会推迟自己下床的时间
+
+06. 你喜欢在宿舍与室友聊天吗？
+[0] A. 非常喜欢，会经常主动发起话题
+[1] B. 比较喜欢，日常会聊一些生活琐事
+[4] C. 有共同话题时就聊，没有时也不会刻意找话题
+[5] D. 很少主动聊天，但室友找我聊天时会回应
+[4] E. 除了必要的事务沟通，基本不希望在宿舍聊天
+
+07. 你会在宿舍与朋友或家人打电话或视频通话吗？
+[0] A. 几乎每天都会，持续较长时间
+[1] B. 每周数次，有时会进行长时间通话
+[2] C. 偶尔会，通常时间较短
+[5] D. 有通话需求时，通常会离开宿舍
+[5] E. 基本没有语音或视频通话的习惯
+
+08. 你在宿舍打电子游戏的习惯是？
+[0] A. 经常打游戏，并且经常语音连麦
+[4] B. 经常打游戏，但很少语音连麦
+[2] C. 偶尔打游戏，有时会语音连麦
+[5] D. 偶尔打游戏，基本不连麦
+[5] E. 基本不在宿舍打游戏
+
+09. 你会邀请朋友或他人到宿舍吗？
+[0] A. 经常邀请朋友来宿舍聊天或娱乐
+[1] B. 偶尔邀请朋友来宿舍，并停留一段时间
+[2] C. 很少邀请朋友来，通常只是短暂停留
+[5] D. 除非有必要的事情，否则不会邀请朋友来宿舍
+[5] E. 基本不会让室友之外的人进入宿舍
+
+10. 你对在宿舍外放的态度是？
+[0] A. 经常使用扬声器外放
+[1] B. 经常外放，但音量较低
+[3] C. 偶尔外放，大部分时间使用耳机
+[5] D. 只在独处时外放
+[5] E. 即使独处也习惯使用耳机
+
+11. 你在休息日通常会在哪里度过？
+[5] A. 几乎全天在外面
+[4] B. 大部分时间在外面
+[3] C. 在宿舍和外面各占一半
+[2] D. 大部分时间待在宿舍
+[0] E. 除了购买生活必需品等，基本不会离开宿舍
+
+12. 当你回到宿舍时，你希望与室友打招呼吗？
+[0] A. 希望每次都互相打招呼，并简单聊几句
+[4] B. 希望互相打个招呼
+[5] C. 有眼神接触或碰面时才打招呼
+[5] D. 不打招呼也完全没有关系
+[2] E. 碰面了也不打招呼
+
+13. 你对睡觉环境中光线和声音的要求是？
+[5] A. 开着大灯、有人连麦或打电话也可以正常睡觉
+[5] B. 没有要求，会购买窗帘或使用眼罩、耳塞
+[4] C. 至少要关闭大灯，可以接受键盘鼠标、走动等声音
+[1] D. 希望关闭所有灯光，不希望还有人发出声音
+[0] E. 需要完全黑暗和安静的环境
+
+14. 你喜欢邀请室友一起吃饭或娱乐等活动吗？
+[0] A. 希望每天都能一起活动
+[1] B. 经常主动邀请室友
+[3] C. 时间和地点合适时可以一起活动
+[4] D. 偶尔可以，但通常喜欢自己行动
+[5] E. 基本希望独自行动
+
+15. 你希望室友了解你的个人生活吗？
+[0] A. 希望能够分享日常生活和内心想法
+[1] B. 愿意分享大部分生活经历
+[3] C. 可以分享一些普通的生活琐事
+[4] D. 不太愿意谈论自己的私人生活
+[5] E. 希望彼此的私人生活基本不相交
+
+16. 当你发现室友心情不好时，你通常会怎么做？
+[1] A. 主动询问原因，并尝试安慰或开导
+[2] B. 简单询问是否需要帮助
+[3] C. 根据彼此的熟悉程度决定
+[5] D. 给对方留出空间，等待对方主动开口
+[5] E. 除非对方明确寻求帮助，否则不会介入
+
+17. 如果室友连续几天没有回宿舍，你的反应是？
+[1] A. 通常第一天就会主动联系询问
+[2] B. 几天后会询问去了哪里
+[4] C. 会注意到，但不一定询问
+[5] D. 除非有安全方面的担忧或共同事务，否则不会询问
+[4] E. 通常不会特别留意室友是否回来
+
+18. 你对借用室友物品的态度是？
+[0] A. 日常小物品可以直接借用，用完归还即可
+[1] B. 熟悉之后，小物品可以不经询问直接借用
+[2] C. 根据物品的价值和私密程度决定是否询问
+[5] D. 每次借用前都会征求同意
+[5] E. 除非遇到特殊情况，否则不会借用室友的物品
+
+19. 你会在室内抽烟喝酒吗？
+[0] A. 想要抽烟喝酒了就随时开始
+[1] B. 会去厕所或楼道抽烟，但喝酒无所谓
+[2] C. 会出去抽烟，但喝酒无所谓
+[3] D. 会出去抽烟，去酒吧或室外喝酒
+[5] E. 没有抽烟喝酒的习惯
+
+20. 你对坐在室友椅子或床上的态度是？
+[0] A. 这是室友之间很普通的行为
+[1] B. 关系熟悉后可以接受
+[2] C. 征得对方同意后可以
+[4] D. 即使关系很好，也尽量避免
+[5] E. 这是高度私人的空间，不应该相互使用
+`;
+// ===== 配置结束 =====
+</script>
+<style>
+[data-copy=heading]{white-space:pre-line}
+*{box-sizing:border-box}body{margin:0;background:#f6f3eb;color:#233f39;font:16px/1.55 system-ui,"Microsoft YaHei",sans-serif;display:grid;min-height:100vh;min-height:100svh;place-items:center;padding:20px 16px}
+main{width:min(100%,490px);min-width:0;background:#fffdf8;border:1px solid #deded2;border-radius:26px;padding:clamp(18px,5vw,32px);box-shadow:0 12px 40px #38432b0c}
+header,nav,label{display:flex;align-items:center;gap:12px}header{justify-content:space-between;font-size:13px;color:#527067;margin-bottom:20px}b{letter-spacing:2px}svg{display:block;width:100%;border-radius:16px}
+h1{font-size:clamp(29px,7vw,39px);line-height:1.28;margin:24px 0 10px;letter-spacing:1px}p{color:#62716a;margin:0 0 26px}button,label{cursor:pointer;font:inherit;border-radius:14px;min-height:52px;touch-action:manipulation}
+button{width:100%;border:none;background:#226453;color:white;font-weight:650}button:disabled{opacity:.4;cursor:default}button:enabled:active{transform:translateY(1px)}nav{margin-top:24px}nav button:first-child{width:55%;background:#edf0e9;color:#31594f}
+.track{background:#e4eae3;height:8px;border-radius:12px;overflow:hidden}#bar{height:100%;background:#359975;transition:width .4s ease-out}
+h2{font-size:22px;line-height:1.45;margin:24px 0 18px;outline:none}
+label{border:1.5px solid #dedfd7;padding:12px;margin:10px 0;color:#344b43;position:relative}input{position:absolute;opacity:0}label:focus-within{outline:2px solid #629e8b}i{font:600 14px system-ui;display:grid;place-items:center;flex:none;width:30px;height:30px;background:#f0eee6;border-radius:9px}
+label:has(:checked){background:#e7f4eb;border-color:#28735e}input:checked+i{background:#226453;color:white}
+strong{font-size:62px;letter-spacing:-3px}#result{text-align:center}#result h1{margin-top:0;font-size:29px}
+@media(max-height:720px){main{padding:16px}label{padding:8px;margin:7px 0;font-size:15px}h2{margin:14px 0;font-size:20px}nav{margin-top:14px}}
+@media(prefers-reduced-motion:reduce){#bar{transition:none}}
+</style>
+<main>
+<header><b><span data-copy="brand"></span></b><span id="status"><span data-copy="count"></span></span></header>
+<section id="intro">
+<svg viewBox="0 0 420 206" id="art" role="img">
+<defs>
+<linearGradient id="sky" x2="0" y2="1"><stop stop-color="#f99b78"/><stop offset="1" stop-color="#ffdf9d"/></linearGradient>
+<g id="bed" stroke="#284942" stroke-width="3" stroke-linejoin="round">
+<rect x="-14" y="89" width="104" height="94" rx="10" fill="#bc8057"/>
+<rect x="-12" y="103" width="90" height="34" rx="13" fill="#fff3d4"/>
+<path d="M-5 130H95L140 181V210H-5Z" fill="currentColor"/>
+<path d="M-5 147H109M-5 180H139M49 131L86 206" stroke="#fff8df" opacity=".65"/>
+</g></defs>
+<rect width="420" height="206" fill="#f5dfb9"/><path fill="#d5a16e" d="M0 159H420V206H0Z"/>
+<rect x="127" y="16" width="166" height="111" rx="4" fill="url(#sky)" stroke="#31534a" stroke-width="4"/>
+<circle cx="244" cy="63" r="23" fill="#fff6c2"/>
+<path fill="#bc8573" d="M129 125V85H149V64H177V91H221V106H255V80H291V125"/>
+<path stroke="#31534a" stroke-width="4" d="M210 16V127M126 127H294"/>
+<path fill="#719e85" d="M110 10H160Q158 68 136 81L153 141H107ZM310 10H260Q262 68 284 81L267 141H313Z"/>
+<path stroke="#284942" stroke-width="5" stroke-linecap="round" d="M101 11H319"/>
+<path fill="#fff1b2" d="M142 160H277L330 206H174Z"/>
+<use href="#bed" color="#66a69a"/><use href="#bed" transform="translate(420) scale(-1 1)" color="#ec935f"/>
+<g fill="#294942"><ellipse cx="204" cy="175" rx="33" ry="13"/><path d="M213 174V145L224 154H234L244 145V174Z"/><path d="M178 176Q149 174 163 158" stroke="#294942" stroke-width="8" fill="none" stroke-linecap="round"/></g>
+<path stroke="#fff1bb" stroke-width="2" d="M219 164h5m9 0h5"/>
+</svg>
+<h1><span data-copy="heading"></span></h1>
+<p><span data-copy="description"></span></p>
+<button id="start"><span data-copy="start"></span></button>
+</section>
+<section id="quiz" hidden>
+<div class="track"><div id="bar"></div></div>
+<h2 id="title" tabindex="-1"></h2>
+<div id="choices" role="radiogroup" aria-labelledby="title"></div>
+<nav><button id="prev"><span data-copy="prev"></span></button><button id="next"><span data-copy="next"></span></button></nav>
+</section>
+<section id="result" hidden>
+<strong id="score"></strong><span data-copy="max"></span>
+<h1 id="level"></h1><p id="note"></p>
+<button id="again"><span data-copy="again"></span></button>
+</section>
+</main>
+<script>
+
+const bank=source.trim().split(/\r?\n\s*\r?\n/).map(block=>{
+ const [q,...lines]=block.split(/\r?\n/);
+ return {q:q.slice(4),options:lines.map(line=>[+line[1],line[4],line.slice(7)])}
+});
+const $=id=>document.getElementById(id);
+let list,answers,pos,timer;
+document.title=ui.heading.replaceAll('\n','');
+$('art').setAttribute('aria-label',ui.art);
+document.querySelectorAll('[data-copy]').forEach(el=>el.textContent=ui[el.dataset.copy].replace('{n}',bank.length));
+function progress(){
+ const n=answers.filter(x=>x!=null).length,t=n/list.length;
+ $('status').textContent=ui.answered+n+' / '+list.length;
+ $('bar').style.width=100*t*(1.75-.75*t)+'%';
+ $('next').disabled=answers[pos]==null;
+}
+function show(){
+ clearTimeout(timer);
+ $('title').textContent=(pos+1)+'. '+list[pos].q;
+ $('choices').replaceChildren();
+ list[pos].options.forEach(([,letter,text],j)=>{
+ const label=document.createElement('label'),input=document.createElement('input'),badge=document.createElement('i');
+ input.type='radio';input.name='choice';input.checked=answers[pos]===j;
+ input.onclick=()=>{
+   answers[pos]=j;progress();
+   clearTimeout(timer);
+   if(pos<list.length-1) timer=setTimeout(()=>$('next').click(),180);
+ };
+ badge.textContent=letter;label.append(input,badge,text);$('choices').append(label);
+ });
+ $('prev').disabled=!pos;
+ $('next').textContent=pos===list.length-1?ui.submit:ui.next;
+ progress();$('title').focus({preventScroll:true});window.scrollTo(0,0);
+}
+$('start').onclick=$('again').onclick=()=>{
+ list=bank.slice();
+ for(let i=list.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[list[i],list[j]]=[list[j],list[i]]}
+ answers=[];pos=0;$('intro').hidden=$('result').hidden=true;$('quiz').hidden=false;show();
+};
+$('prev').onclick=()=>{pos--;show()};
+$('next').onclick=()=>{
+ if(pos<list.length-1){pos++;show();return}
+ const total=list.reduce((sum,item,i)=>sum+item.options[answers[i]][0],0);
+ const [,emoji,level,note]=levels.find(([min])=>total>=min);
+ $('quiz').hidden=true;$('result').hidden=false;$('status').textContent=ui.result;
+ $('score').textContent=total;$('level').textContent=emoji+' '+level;$('note').textContent=note;window.scrollTo(0,0);
+};
+</script>
+</html>
+
